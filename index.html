@@ -9,8 +9,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Slim Life">
     
-    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3209/3209109.png">
-    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/3209/3209109.png">
+    <link rel="apple-touch-icon" href="slim_life_icon.png">
+    <link rel="icon" href="slim_life_icon.png">
+
+    <link rel="manifest" href="manifest.json">
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
@@ -119,7 +121,7 @@
             <div class="card" onclick="addWater()" style="cursor:pointer;">
                 <h2>飲水紀錄</h2>
                 <div class="water-bar-bg"><div id="waterBar" class="water-bar-fill"></div></div>
-                <div style="font-size: 0.8rem; color: #AAA; text-align: center;"><span id="waterVol">0</span> ml</div>
+                <div style="font-size: 0.8rem; color: #AAA; text-align: center;"><span id="waterVol">0</span> / 2000 ml</div>
             </div>
             <div class="card" style="text-align: center;">
                 <h2>168 斷食</h2>
@@ -137,8 +139,8 @@
         <button onclick="showPage('homePage')" style="background:none; border:none; font-size: 1.5rem; color: #DDD;">✕</button>
         <div class="card">
             <h2>編輯訓練重點</h2>
-            <textarea id="planInput" style="height: 60vh; background: transparent; border: none;" placeholder="輸入訓練重點..."></textarea>
-            <button class="btn-main" onclick="savePlan()">儲存</button>
+            <textarea id="planInput" style="height: 60vh; background: transparent; border: none;" placeholder="輸入訓練重點...可用 - 做清單"></textarea>
+            <button class="btn-main" onclick="savePlan()">儲存內容</button>
         </div>
     </div>
 </div>
@@ -154,7 +156,7 @@
             </div>
         </div>
         <div class="card">
-            <h2>雲端同步</h2>
+            <h2>雲端同步 (Google)</h2>
             <input type="text" id="gasUrlInput" placeholder="在此貼上 GAS 網址" onchange="saveGasConfig()">
             <input type="password" id="secretKeyInput" placeholder="設定同步暗號 (Key)" onchange="saveGasConfig()">
             <button class="btn-main" style="background: #A2C2E1; margin-top: 10px;" onclick="syncToCloud()">立即同步至 Google</button>
@@ -202,7 +204,7 @@
         document.getElementById('displayTarget').innerText = userData.target;
         document.getElementById('waterVol').innerText = userData.water;
         document.getElementById('waterBar').style.width = Math.min((userData.water/2000)*100, 100) + '%';
-        document.getElementById('planDisplay').innerHTML = userData.plan ? marked.parse(userData.plan) : "<p style='color:#BBB;'>點擊設定訓練重點...</p>";
+        document.getElementById('planDisplay').innerHTML = userData.plan ? marked.parse(userData.plan) : "<p style='color:#BBB;'>尚未設定訓練重點...</p>";
     }
 
     function showPage(id) {
