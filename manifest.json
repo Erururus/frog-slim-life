@@ -1,0 +1,16 @@
+{
+  "short_name": "Slim Life",
+  "name": "Frog Slim Life",
+  "icons": [
+    {
+      "src": "slim_life_icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "start_url": "index.html",
+  "background_color": "#FDFCF8",
+  "theme_color": "#A8D5BA",
+  "display": "standalone",
+  "orientation": "portrait"
+}

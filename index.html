@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <title>Slim Life</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Slim Life">
+    
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3209/3209109.png">
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/3209/3209109.png">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: #FDFCF8;
+            --primary-color: #A8D5BA;
+            --accent-color: #FFB7B2;
+            --text-color: #5D5D5D;
+            --water-color: #A2C2E1;
+            --card-bg: #FFFFFF;
+            --plan-bg: #F5F5F5;
+        }
+
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0; padding: 0;
+            line-height: 1.6;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 頁面切換動畫 */
+        .page { display: none; padding: 20px; width: 100%; box-sizing: border-box; animation: fadeIn 0.4s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .container { max-width: 450px; margin: 0 auto; padding-bottom: 40px; }
+
+        /* 頂部 Profile */
+        .profile-header {
+            background: #FFF;
+            padding: 50px 20px 25px;
+            text-align: center;
+            border-bottom: 1px solid #F0F0F0;
+        }
+        .profile-info { display: flex; justify-content: center; gap: 12px; margin-top: 15px; font-size: 0.85rem; }
+        .profile-chip { background: var(--bg-color); border: 1px solid #EFEFEF; padding: 6px 18px; border-radius: 20px; color: #888; }
+
+        /* 卡片與內容 */
+        .card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 22px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.02);
+            border: 1px solid #F0EFEA;
+        }
+
+        h2 { font-size: 0.9rem; margin-top: 0; color: #88A994; display: flex; align-items: center; font-weight: 600; letter-spacing: 1px; }
+        h2::before { content: ''; width: 4px; height: 15px; background: var(--primary-color); border-radius: 2px; margin-right: 10px; }
+
+        .plan-display-area {
+            background-color: var(--plan-bg);
+            border-radius: 18px;
+            padding: 18px;
+            margin-top: 12px;
+            font-size: 0.95rem;
+            color: #666;
+            min-height: 60px;
+        }
+
+        .btn-main { background: var(--primary-color); color: white; border: none; padding: 15px; border-radius: 30px; width: 100%; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 1rem; }
+        .btn-main:active { transform: scale(0.97); }
+        
+        .bmi-num { font-size: 3.2rem; font-weight: 200; color: var(--primary-color); text-align: center; margin: 10px 0; }
+        
+        input, textarea { width: 100%; padding: 12px; margin: 8px 0; border-radius: 12px; border: 1px solid #F0F0F0; box-sizing: border-box; background: #FAFAFA; font-size: 1rem; outline: none; }
+        
+        .water-bar-bg { width: 100%; height: 8px; background: #F0F0F0; border-radius: 4px; overflow: hidden; margin: 10px 0; }
+        .water-bar-fill { height: 100%; width: 0%; background: var(--water-color); transition: width 0.8s ease; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    </style>
+</head>
+<body>
+
+<div id="homePage" class="page active" style="padding:0;">
+    <div class="profile-header">
+        <h1 style="font-size: 1.3rem; letter-spacing: 5px; color: #555; font-weight: 300; margin:0;">SLIM LIFE</h1>
+        <div class="profile-info">
+            <div class="profile-chip">身長 <span id="displayHeight">--</span>cm</div>
+            <div class="profile-chip">目標 <span id="displayTarget">--</span>kg</div>
+        </div>
+    </div>
+
+    <div class="container" style="padding: 20px;">
+        <div class="card">
+            <h2>體重趨勢 & BMI</h2>
+            <div id="bmiResult" class="bmi-num">--</div>
+            <div style="display: flex; gap: 10px;">
+                <input type="number" id="weightInput" placeholder="今日體重" step="0.1">
+                <button class="btn-main" style="width: 80px;" onclick="saveWeight()">紀錄</button>
+            </div>
+            <canvas id="weightChart" style="margin-top:20px;"></canvas>
+        </div>
+
+        <div class="card" onclick="showPage('planPage')" style="cursor:pointer;">
+            <h2>訓練重點</h2>
+            <div id="planDisplay" class="plan-display-area"></div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card" onclick="addWater()" style="cursor:pointer;">
+                <h2>飲水紀錄</h2>
+                <div class="water-bar-bg"><div id="waterBar" class="water-bar-fill"></div></div>
+                <div style="font-size: 0.8rem; color: #AAA; text-align: center;"><span id="waterVol">0</span> ml</div>
+            </div>
+            <div class="card" style="text-align: center;">
+                <h2>168 斷食</h2>
+                <div id="timerDisplay" style="font-size: 1rem; font-weight: bold; color: #E88D67; margin: 5px 0;">00:00:00</div>
+                <button class="btn-main" id="fastBtn" style="padding: 5px; font-size: 0.7rem;" onclick="toggleFasting()">開始</button>
+            </div>
+        </div>
+
+        <button class="btn-main" style="background: none; border: 1px solid #EEE; color: #BBB; margin-top: 10px;" onclick="showPage('settingsPage')">同步與設定</button>
+    </div>
+</div>
+
+<div id="planPage" class="page">
+    <div class="container">
+        <button onclick="showPage('homePage')" style="background:none; border:none; font-size: 1.5rem; color: #DDD;">✕</button>
+        <div class="card">
+            <h2>編輯訓練重點</h2>
+            <textarea id="planInput" style="height: 60vh; background: transparent; border: none;" placeholder="輸入訓練重點..."></textarea>
+            <button class="btn-main" onclick="savePlan()">儲存</button>
+        </div>
+    </div>
+</div>
+
+<div id="settingsPage" class="page">
+    <div class="container">
+        <button onclick="showPage('homePage')" style="background:none; border:none; font-size: 1.5rem; color: #AAA;">✕</button>
+        <div class="card">
+            <h2>基本設定</h2>
+            <div class="grid-2">
+                <div><label style="font-size: 0.7rem;">身高 cm</label><input type="number" id="heightInput" onchange="saveBasicInfo()"></div>
+                <div><label style="font-size: 0.7rem;">目標 kg</label><input type="number" id="targetInput" onchange="saveBasicInfo()"></div>
+            </div>
+        </div>
+        <div class="card">
+            <h2>雲端同步</h2>
+            <input type="text" id="gasUrlInput" placeholder="在此貼上 GAS 網址" onchange="saveGasConfig()">
+            <input type="password" id="secretKeyInput" placeholder="設定同步暗號 (Key)" onchange="saveGasConfig()">
+            <button class="btn-main" style="background: #A2C2E1; margin-top: 10px;" onclick="syncToCloud()">立即同步至 Google</button>
+            <p id="syncStatus" style="font-size: 0.7rem; color: #BBB; text-align: center; margin-top: 10px;"></p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let config = {
+        gasUrl: localStorage.getItem('gasUrl') || '',
+        secretKey: localStorage.getItem('secretKey') || ''
+    };
+
+    let userData = {
+        weights: JSON.parse(localStorage.getItem('weights')) || [],
+        height: localStorage.getItem('height') || 170,
+        target: localStorage.getItem('target') || 60,
+        water: parseInt(localStorage.getItem('water')) || 0,
+        plan: localStorage.getItem('plan') || '',
+        fastingStart: localStorage.getItem('fastingStart') || null
+    };
+
+    function init() {
+        document.getElementById('heightInput').value = userData.height;
+        document.getElementById('targetInput').value = userData.target;
+        document.getElementById('planInput').value = userData.plan;
+        document.getElementById('gasUrlInput').value = config.gasUrl;
+        document.getElementById('secretKeyInput').value = config.secretKey;
+        updateUI();
+        renderChart();
+        checkFastingStatus();
+        calculateBMI();
+    }
+
+    function saveGasConfig() {
+        config.gasUrl = document.getElementById('gasUrlInput').value;
+        config.secretKey = document.getElementById('secretKeyInput').value;
+        localStorage.setItem('gasUrl', config.gasUrl);
+        localStorage.setItem('secretKey', config.secretKey);
+    }
+
+    function updateUI() {
+        document.getElementById('displayHeight').innerText = userData.height;
+        document.getElementById('displayTarget').innerText = userData.target;
+        document.getElementById('waterVol').innerText = userData.water;
+        document.getElementById('waterBar').style.width = Math.min((userData.water/2000)*100, 100) + '%';
+        document.getElementById('planDisplay').innerHTML = userData.plan ? marked.parse(userData.plan) : "<p style='color:#BBB;'>點擊設定訓練重點...</p>";
+    }
+
+    function showPage(id) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        window.scrollTo(0,0);
+    }
+
+    function saveBasicInfo() {
+        userData.height = document.getElementById('heightInput').value;
+        userData.target = document.getElementById('targetInput').value;
+        localStorage.setItem('height', userData.height);
+        localStorage.setItem('target', userData.target);
+        updateUI(); renderChart(); calculateBMI();
+    }
+
+    function calculateBMI() {
+        const lastW = userData.weights.length > 0 ? userData.weights[userData.weights.length-1].w : 0;
+        if(userData.height > 0 && lastW > 0) {
+            document.getElementById('bmiResult').innerText = (lastW / ((userData.height/100)**2)).toFixed(1);
+        }
+    }
+
+    function saveWeight() {
+        const w = parseFloat(document.getElementById('weightInput').value);
+        if(!w) return;
+        userData.weights.push({ d: new Date().toLocaleDateString('zh-TW', {month:'numeric', day:'numeric'}), w: w });
+        localStorage.setItem('weights', JSON.stringify(userData.weights));
+        renderChart(); calculateBMI();
+        document.getElementById('weightInput').value = '';
+    }
+
+    function renderChart() {
+        const ctx = document.getElementById('weightChart').getContext('2d');
+        let displayData = userData.weights;
+        if (displayData.length > 15) {
+            let step = displayData.length > 40 ? 7 : 3;
+            let simplified = [];
+            for (let i = 0; i < displayData.length; i += step) {
+                let chunk = displayData.slice(i, i + step);
+                let avg = chunk.reduce((s, c) => s + c.w, 0) / chunk.length;
+                simplified.push({ d: chunk[chunk.length-1].d, w: parseFloat(avg.toFixed(1)) });
+            }
+            displayData = simplified;
+        }
+        if(window.myChart) window.myChart.destroy();
+        window.myChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: displayData.map(i => i.d),
+                datasets: [{
+                    label: '體重', data: displayData.map(i => i.w),
+                    borderColor: '#A8D5BA', backgroundColor: 'rgba(168, 213, 186, 0.1)',
+                    fill: true, tension: 0.4, pointRadius: displayData.length > 25 ? 0 : 4
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { grace: '10%' } } },
+            plugins: [{
+                id: 'targetLine',
+                beforeDraw(chart) {
+                    if (userData.target) {
+                        const { ctx, chartArea: { left, right }, scales: { y } } = chart;
+                        const yVal = y.getPixelForValue(userData.target);
+                        ctx.save(); ctx.strokeStyle = '#FFB7B2'; ctx.setLineDash([5, 5]);
+                        ctx.beginPath(); ctx.moveTo(left, yVal); ctx.lineTo(right, yVal); ctx.stroke(); ctx.restore();
+                    }
+                }
+            }]
+        });
+    }
+
+    function addWater() {
+        userData.water = (userData.water >= 3000) ? 0 : userData.water + 100;
+        localStorage.setItem('water', userData.water);
+        updateUI();
+    }
+
+    let fastingTimer;
+    function toggleFasting() {
+        if(!userData.fastingStart) {
+            userData.fastingStart = Date.now();
+            localStorage.setItem('fastingStart', userData.fastingStart);
+        } else {
+            if(confirm("結束斷食計時？")) { userData.fastingStart = null; localStorage.removeItem('fastingStart'); }
+        }
+        checkFastingStatus();
+    }
+
+    function checkFastingStatus() {
+        clearInterval(fastingTimer);
+        const btn = document.getElementById('fastBtn');
+        if(userData.fastingStart) {
+            btn.innerText = "結束"; btn.style.backgroundColor = "#FFB7B2";
+            fastingTimer = setInterval(updateTimer, 1000); updateTimer();
+        } else {
+            btn.innerText = "開始"; btn.style.backgroundColor = "#A8D5BA";
+            document.getElementById('timerDisplay').innerText = "00:00:00";
+        }
+    }
+
+    function updateTimer() {
+        const diff = (parseInt(userData.fastingStart) + (16*60*60*1000)) - Date.now();
+        if(diff <= 0) document.getElementById('timerDisplay').innerText = "已完成";
+        else {
+            const h = Math.floor(diff/3600000).toString().padStart(2,'0');
+            const m = Math.floor((diff%3600000)/60000).toString().padStart(2,'0');
+            const s = Math.floor((diff%60000)/1000).toString().padStart(2,'0');
+            document.getElementById('timerDisplay').innerText = `${h}:${m}:${s}`;
+        }
+    }
+
+    function savePlan() { 
+        userData.plan = document.getElementById('planInput').value; 
+        localStorage.setItem('plan', userData.plan); updateUI(); showPage('homePage'); 
+    }
+
+    async function syncToCloud() {
+        if(!config.gasUrl || !config.secretKey) { alert("請先填寫 GAS 網址與暗號"); return; }
+        const status = document.getElementById('syncStatus');
+        status.innerText = "同步中...";
+        try {
+            const lastW = userData.weights.length > 0 ? userData.weights[userData.weights.length-1].w : 0;
+            const bmi = (userData.height > 0 && lastW > 0) ? (lastW / ((userData.height/100)**2)).toFixed(1) : 0;
+            await fetch(config.gasUrl, {
+                method: "POST", mode: 'no-cors',
+                body: JSON.stringify({ key: config.secretKey, weight: lastW, target: userData.target, water: userData.water, bmi: bmi, plan: userData.plan })
+            });
+            status.innerText = "✅ 同步成功: " + new Date().toLocaleTimeString();
+        } catch (e) { status.innerText = "❌ 同步失敗"; }
+    }
+
+    init();
+</script>
+</body>
+</html>
